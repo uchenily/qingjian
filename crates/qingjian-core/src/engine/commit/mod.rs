@@ -18,8 +18,14 @@ impl Engine {
     pub fn annotate(&self, list: &mut CandidateList) -> AnnotationReport {
         let start = Instant::now();
         let mut hits = 0;
+        // 学习语言关着（NoTranslator，language == Language::Chinese）时双向都不出译文，
+        // 避免把「译文」设为「不显示」后英文候选右侧仍显示中文释义。
+        let translating = self.translator.language() != Language::Chinese;
         for candidate in &mut list.items {
-            candidate.translation = match candidate.kind {
+            candidate.translation = if !translating {
+                None
+            } else {
+                match candidate.kind {
                 CandidateKind::Custom(_) => None,
                 // 英文候选按敲的大小写显示（Company / COMPANY），释义表键是小写
                 CandidateKind::English => self
@@ -36,6 +42,7 @@ impl Engine {
                         self.mark_fresh(&mut translation);
                         translation
                     }),
+                }
             };
             hits += usize::from(candidate.translation.is_some());
         }
