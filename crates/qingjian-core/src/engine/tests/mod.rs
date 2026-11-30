@@ -299,8 +299,10 @@ fn fuzzy_in_ing_sentence_commit_clears_buffer() {
             .unwrap();
     let mut engine = Engine::new(dict);
     engine.set_shuangpin(Some(Scheme::Xiaohe));
-    let mut fuzzy = FuzzyRules::default();
-    fuzzy.in_ing = true;
+    let fuzzy = FuzzyRules {
+        in_ing: true,
+        ..Default::default()
+    };
     engine.set_fuzzy(fuzzy);
     // 小鹤双拼：hodeykufxngo -> huo de ying shen xiao guo
     engine.set_input("hodeykufxngo");
