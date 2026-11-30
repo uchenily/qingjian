@@ -401,6 +401,35 @@ impl Engine {
         }
     }
 
+    /// 整句按哪种切分转：切分器只按结构排序（音节少、完整的在前），打平时靠贪心，`shangou` 排在前面的是 `shang ou`。
+    /// 打平的几种（音节数与不完整音节数都与第一种相同）各转一遍，取路径分最高的，分数相同时留排在前面的。
+    pub(in crate::engine) fn sentence_segmentation<'s>(
+        &self,
+        segmentations: &'s [Segmentation],
+        typos: bool,
+    ) -> Option<&'s Segmentation> {
+        let first = segmentations.first()?;
+        let tied = |s: &&Segmentation| {
+            s.syllables.len() == first.syllables.len()
+                && s.incomplete_count() == first.incomplete_count()
+        };
+        let mut best = (f64::NEG_INFINITY, first);
+        for segmentation in segmentations
+            .iter()
+            .take_while(tied)
+            .take(TIED_SEGMENTATIONS)
+        {
+            let score = self
+                .convert_sentence(&segmentation.patterns(), typos)
+                .filter(|conversion| !conversion.has_placeholder())
+                .map_or(f64::NEG_INFINITY, |conversion| conversion.score);
+            if score > best.0 {
+                best = (score, segmentation);
+            }
+        }
+        Some(best.1)
+    }
+
     /// 整句候选。没有英文尾段时是整段拼音的转换（[`Self::plain_sentence`]），排在开头的英文候选之后。
     /// 有英文尾段且英文读法胜出（`head_wins`）时，头段的转换加上那个词排第一（`woxiangxuehaorust` → 我想学好rust），
     /// 整段也能读成拼音的再把拼音读法的整句放在第二；英文读法输了就不出（`diaoyong` 不出 掉Yong），
@@ -414,14 +443,17 @@ impl Engine {
         english_tail: Option<&EnglishTail>,
         head_wins: bool,
     ) {
-        let Some(best) = segmentations.first() else {
+        let Some(best) = self.sentence_segmentation(segmentations, typos) else {
             return;
         };
         let keys = self.composition.scope();
         // `head_wins` 时 `segmentations` 是头段切分，拼音整句要按完整输入重新切分生成
         // （`woxiangxuehaorust` 的拼音整句是 我想学好如石头，不是头段的 我想学好）。
+        // 整段（或头段）能分出多种切分时也按整句得分挑，不是贪心取第一种。
         let full_segmentation = |text: &str| {
-            self.decode(text).and_then(|d| d.segmentation())
+            let decoded = self.decode(text)?;
+            let segmentations = decoded.segmentations().ok()?.0;
+            self.sentence_segmentation(&segmentations, typos).cloned()
         };
         let plain = if head_wins && english_tail.is_some() {
             // 英文切法排第一时，拼音整句按完整输入切分排第二。

@@ -668,3 +668,18 @@ fn shuangpin_initial_english_word_that_also_reads_as_pinyin_appears() {
         query.candidates.items.iter().map(|c| &c.text).collect::<Vec<_>>()
     );
 }
+
+/// 英文尾段与整段拼音比分时，拼音读法按整句挑的切分来算：切分器打平时贪心取的 `zheng cen an ti` 读出 政策安提，
+/// 拿它去比会让 政策anti 赢、正确的 政策难题 连候选都没有。
+#[test]
+fn the_pinyin_reading_competes_with_its_best_segmentation() {
+    const DICT: &str = concat!(
+        "政策\tzheng ce\t50000\n难题\tnan ti\t20000\n岑\tcen\t50\n安\tan\t30000\n",
+        "提\tti\t30000\n政\tzheng\t3000\n"
+    );
+    let words = WordList::parse("anti\tanti\t6000\n").unwrap();
+    let mut engine = Engine::new(Dictionary::parse(DICT).unwrap()).with_english(words);
+    engine.set_input("zhengcenanti");
+    let all = texts_of(&engine);
+    assert_eq!(all[0], "政策难题", "{all:?}");
+}

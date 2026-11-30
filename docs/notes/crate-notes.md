@@ -16,7 +16,8 @@ TSV 解析、查询与生成工具把 `lue` / `nue` 统一成 `lve` / `nve`。
 `candidate` / `ranking` / `shortcut` / `sentence` / `fuzzy` / `shuangpin`（双拼：四套方案键位表、键 → 全拼解码与消耗换算；
 `syllable()` 在 j / q / x / y 后把 `u` 所在的韵母键兜底解成 `ü` 的音节（`jv` → `ju`），同键已有的合法音节仍优先；
 `decode_fuzzy` 带模糊音解码（`suang` 这类靠模糊音才合法的变体），查询、`is_raw`、上屏消耗统一走它，`decode` 只是关掉模糊音的薄封装）/ `emoji` /
-`english`（英文模式候选）/ `engine`（`query::EnglishTail`：中英混输的英文词并入整句，可在句首 / 句中 / 句末，`woxiangxuehaorust` → 我想学好rust、`luayuyjhcxtma` → lua语言好学吗，英文词也像拼音时按分数与拼音读法比）。
+`english`（英文模式候选）/ `engine`（`query::EnglishTail`：中英混输的英文词并入整句，可在句首 / 句中 / 句末，`woxiangxuehaorust` → 我想学好rust、`luayuyjhcxtma` → lua语言好学吗，英文词也像拼音时按分数与拼音读法比。
+比分与整句挑切分都走 `Engine::sentence_segmentation`：切分器只按结构排、打平时贪心，`zhengcenanti` 排在前面的 `zheng cen an ti` 会读成 政策安提，拿它去比就让 政策anti 赢、政策难题 连候选都没有；打平的几种（音节数、不完整音节数都与第一种相同，最多 `TIED_SEGMENTATIONS` 种）各转一遍取路径分最高的）。
 上屏消耗按 `commit` 里的回溯对齐算（`align_full` 带回溯，`(输入位置, 剩几个音节)` 失败集剪枝，对不上退回 `align_greedy`）：`pingyin` 对 拼音 时 `pin` 原样只吃三个字母会剩 `gyin`，退回来按敲错变体吃四个；`rest_at` 跳过开头的 `'`，`shan'gou` 选完 闪 后剩下的 `'gou` 也能被 购 吃掉。
 `Engine` 是对外唯一门面，`Translator` / `Learner` trait 在 `engine` 模块；词库是「主词库 + 附加词库（`set_extra_dictionaries`）+ 用户词」的列表。
 - 中英混输的英文词位置（`extras::insert_english`）：拼音不像话的输入（`hello`、`key`）英文排第一，能切动的（`nice` → ni ce）英文排第二、整句排第一；

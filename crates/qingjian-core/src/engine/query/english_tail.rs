@@ -169,10 +169,12 @@ impl Engine {
         let decode = |text: &str| -> Option<String> {
             self.decode(text).map(|d| d.pinyin().to_owned())
         };
+        // 按整句同一个规则挑切分：切分器打平时贪心取的那种（`zhengcenanti` 的 zheng cen an ti）会让拼音读法白白输掉
         let convert = |text: &str, whole: bool| {
             let pinyin = decode(text)?;
             let segmentations = parser::segment(&pinyin).ok()?;
-            self.convert_sentence_static(&segmentations.first()?.patterns(), whole)
+            let best = self.sentence_segmentation(&segmentations, true)?;
+            self.convert_sentence_static(&best.patterns(), whole)
         };
         // 句首英文词（`head_len == 0`）时头段为空，得分按 0 算：`schemabuyiyh` → schema + 不一样，
         // 英文词 `schema` 本身也能解成 `sao'he'ma`（`competes=true`）必须走比分，空段不能因
