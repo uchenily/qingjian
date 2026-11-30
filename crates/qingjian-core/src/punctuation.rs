@@ -31,6 +31,9 @@ impl Punctuation {
             ')' => "）",
             '[' => "【",
             ']' => "】",
+            // macOS / Windows 键盘 ⇧[ ⇧] 产生的字符；与 [ ] 的方头括号区分，出直角引号
+            '{' => "「",
+            '}' => "」",
             '<' => "《",
             '>' => "》",
             '\\' => "、",
@@ -38,6 +41,8 @@ impl Punctuation {
             '_' => "——",
             '$' => "￥",
             '~' => "～",
+            // 外国人名的间隔号（约翰·史密斯），与微软拼音、搜狗一致。
+            '`' => "·",
             '"' => {
                 self.double_quote_open = !self.double_quote_open;
                 if self.double_quote_open { "“" } else { "”" }
@@ -76,6 +81,20 @@ mod tests {
         assert_eq!(p.convert('\''), Some("’"));
         assert_eq!(p.convert('a'), None);
         assert_eq!(p.convert('-'), None);
+    }
+
+    #[test]
+    fn shifted_brackets_map_to_corner_quotes() {
+        let mut p = Punctuation::default();
+        assert_eq!(p.convert('{'), Some("「"));
+        assert_eq!(p.convert('}'), Some("」"));
+        assert_eq!(p.convert('['), Some("【"));
+        assert_eq!(p.convert(']'), Some("】"));
+    }
+
+    #[test]
+    fn backtick_maps_to_middle_dot() {
+        assert_eq!(Punctuation::default().convert('`'), Some("·"));
     }
 
     #[test]
