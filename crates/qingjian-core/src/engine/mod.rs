@@ -312,7 +312,7 @@ impl Engine {
 
 /// 缓冲区是否是英文直输段：含拼音键与 `'` 以外的字符（`no-way`、`a.b`）。
 /// 微软 / 搜狗双拼下 `;` 也是拼音键。
-fn is_raw(text: &str, shuangpin: Option<Scheme>) -> bool {
+fn is_raw(text: &str, shuangpin: Option<Scheme>, fuzzy: FuzzyRules) -> bool {
     let is_key = |c: char| match shuangpin {
         Some(scheme) => scheme.is_key(c),
         None => c.is_ascii_lowercase(),
@@ -327,7 +327,7 @@ fn is_raw(text: &str, shuangpin: Option<Scheme>) -> bool {
             && suffix.chars().all(|c| c.is_ascii_punctuation())
             && match shuangpin {
                 Some(scheme) => {
-                    let decoded = scheme.decode(prefix);
+                    let decoded = scheme.decode_fuzzy(prefix, fuzzy);
                     decoded.is_complete() && decoded.segmentation().is_some()
                 }
                 None => parser::is_fully_segmentable(prefix),
@@ -343,7 +343,7 @@ fn is_raw(text: &str, shuangpin: Option<Scheme>) -> bool {
             && suffix.bytes().all(|b| b.is_ascii_alphabetic())
             && match shuangpin {
                 Some(scheme) => {
-                    let decoded = scheme.decode(prefix);
+                    let decoded = scheme.decode_fuzzy(prefix, fuzzy);
                     decoded.is_complete() && decoded.segmentation().is_some()
                 }
                 None => parser::is_fully_segmentable(prefix),

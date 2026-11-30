@@ -67,7 +67,7 @@ impl Engine {
         if self.english_mode {
             return Ok(self.query_english(keys, rest, start));
         }
-        if is_raw(keys, self.shuangpin) {
+        if is_raw(keys, self.shuangpin, self.fuzzy) {
             return Ok(self.query_raw(keys, rest, start));
         }
         // 双拼先解成全拼（音节间已用 `'` 连好，切分没有歧义）；英文词要先按原始键串切，

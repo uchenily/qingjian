@@ -32,7 +32,7 @@ impl Engine {
         let body = self.composition.scope();
         self.shuangpin
             .filter(|scheme| scheme.uses_semicolon())
-            .is_some_and(|scheme| scheme.decode(body).pending_initial())
+            .is_some_and(|scheme| scheme.decode_fuzzy(body, self.fuzzy).pending_initial())
     }
 
     /// 双拼开着时把一段键解成全拼；全拼下为 `None`，调用方原样用键。
@@ -41,7 +41,7 @@ impl Engine {
     /// `decoded.segmentation()` 返回 `None`。
     pub(super) fn decode(&self, keys: &str) -> Option<EngineDecoded> {
         match self.shuangpin {
-            Some(scheme) => Some(EngineDecoded::Shuangpin(scheme.decode(keys))),
+            Some(scheme) => Some(EngineDecoded::Shuangpin(scheme.decode_fuzzy(keys, self.fuzzy))),
             None => Some(EngineDecoded::Pinyin {
                 pinyin: keys.to_owned(),
                 complete: crate::parser::is_fully_segmentable(keys),

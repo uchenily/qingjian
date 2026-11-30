@@ -13,7 +13,9 @@ TSV 解析、查询与生成工具把 `lue` / `nue` 统一成 `lve` / `nve`。
 ## crates/qingjian-core
 
 模块：`composition` / `parser`（切分：按 `'` 分段，各段独立 DP 切分后做笛卡尔积，**每段笛卡尔积后立即 `prune` 到 `MAX_SEGMENTATIONS=8`**，否则双拼长串解码成几十段相乘会指数爆炸）/ `correction`（拼写纠错：整段一处编辑的候选纠正 + `typo` 音节级敲错变体表，后者进整句词图当带代价的边）/
-`candidate` / `ranking` / `shortcut` / `sentence` / `fuzzy` / `shuangpin`（双拼：四套方案键位表、键 → 全拼解码与消耗换算）/ `emoji` /
+`candidate` / `ranking` / `shortcut` / `sentence` / `fuzzy` / `shuangpin`（双拼：四套方案键位表、键 → 全拼解码与消耗换算；
+`syllable()` 在 j / q / x / y 后把 `u` 所在的韵母键兜底解成 `ü` 的音节（`jv` → `ju`），同键已有的合法音节仍优先；
+`decode_fuzzy` 带模糊音解码（`suang` 这类靠模糊音才合法的变体），查询、`is_raw`、上屏消耗统一走它，`decode` 只是关掉模糊音的薄封装）/ `emoji` /
 `english`（英文模式候选）/ `engine`（`query::EnglishTail`：中英混输的英文词并入整句，可在句首 / 句中 / 句末，`woxiangxuehaorust` → 我想学好rust、`luayuyjhcxtma` → lua语言好学吗，英文词也像拼音时按分数与拼音读法比）。
 `Engine` 是对外唯一门面，`Translator` / `Learner` trait 在 `engine` 模块；词库是「主词库 + 附加词库（`set_extra_dictionaries`）+ 用户词」的列表。
 - 中英混输的英文词位置（`extras::insert_english`）：拼音不像话的输入（`hello`、`key`）英文排第一，能切动的（`nice` → ni ce）英文排第二、整句排第一；

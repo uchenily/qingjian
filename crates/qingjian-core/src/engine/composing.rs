@@ -221,7 +221,7 @@ impl Engine {
 
     /// 英文直输段：缓冲区里有拼音以外的字符（`no-way`），整段原样上屏、不解析拼音。
     pub fn raw_mode(&self) -> bool {
-        is_raw(self.composition.text(), self.shuangpin)
+        is_raw(self.composition.text(), self.shuangpin, self.fuzzy)
     }
 
     /// 用一段完整拼音替换当前缓冲区，供 CLI 和测试一次性喂入。
