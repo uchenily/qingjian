@@ -3,6 +3,9 @@
 //! 只维护「用户已经敲了什么、光标在哪」，不理解拼音，也不知道候选。
 //! 缓冲区只含 ASCII 小写字母和 `'`（表达式模式下还有数字与运算符，见 `shortcut`；微软 / 搜狗双拼下还有 `;`），所以字节下标即字符下标。
 
+/// 手动分音节的分隔符。缓冲区只认它一种分隔符（双拼的 `;` 在解码阶段就消化掉了）。
+const SEPARATOR: char = '\'';
+
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Composition {
     /// 用户已敲入、尚未上屏的拼音，统一小写。
@@ -41,9 +44,24 @@ impl Composition {
     }
 
     /// 在光标处插入一个字符。
+    ///
+    /// 分隔符 `'` 连着按只记一次：缓冲区里 `''` 与开头的 `'` 都不参与切分，
+    /// 拼音行会把它们折起来显示成一个，而退格是按字符删的——不在这里吞掉，
+    /// 就成了「只看到一次、要删好几次」。
     pub fn push(&mut self, c: char) {
+        if c == SEPARATOR && self.beside_separator() {
+            return;
+        }
         self.buffer.insert(self.cursor, c);
         self.cursor += 1;
+    }
+
+    /// 光标紧挨着分隔符：在开头，或前一个 / 后一个字符已经是 `'`。
+    /// 缓冲区只含 ASCII，字节下标即字符下标。
+    fn beside_separator(&self) -> bool {
+        self.cursor == 0
+            || self.buffer.as_bytes()[self.cursor - 1] == SEPARATOR as u8
+            || self.buffer.as_bytes().get(self.cursor) == Some(&(SEPARATOR as u8))
     }
 
     /// 删掉光标前一个字符。光标在开头时返回 `false`。
@@ -222,5 +240,35 @@ mod tests {
         composition.drain_prefix(10);
         assert!(composition.is_empty());
         assert_eq!(composition.cursor(), 0);
+    }
+
+    #[test]
+    fn repeated_separator_is_swallowed() {
+        let mut composition = Composition::default();
+        for c in "de''bu'''g".chars() {
+            composition.push(c);
+        }
+        // 连按只记一次，退格也只需要一次
+        assert_eq!(composition.text(), "de'bu'g");
+        assert!(composition.backspace());
+        assert_eq!(composition.text(), "de'bu'");
+        assert!(composition.backspace());
+        assert_eq!(composition.text(), "de'bu");
+    }
+
+    #[test]
+    fn separator_at_start_or_around_cursor_is_swallowed() {
+        let mut composition = Composition::default();
+        composition.push('\'');
+        assert!(composition.is_empty());
+        composition.push('n');
+        composition.push('i');
+        // 光标在 `ni` 末尾：再按一次分隔符才记账
+        composition.push('\'');
+        assert_eq!(composition.text(), "ni'");
+        // 光标挪到开头再按分隔符也不记
+        composition.move_home();
+        composition.push('\'');
+        assert_eq!(composition.text(), "ni'");
     }
 }

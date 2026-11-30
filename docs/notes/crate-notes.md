@@ -12,7 +12,7 @@ TSV 解析、查询与生成工具把 `lue` / `nue` 统一成 `lve` / `nve`。
 
 ## crates/qingjian-core
 
-模块：`composition` / `parser`（切分：按 `'` 分段，各段独立 DP 切分后做笛卡尔积，**每段笛卡尔积后立即 `prune` 到 `MAX_SEGMENTATIONS=8`**，否则双拼长串解码成几十段相乘会指数爆炸）/ `correction`（拼写纠错：整段一处编辑的候选纠正 + `typo` 音节级敲错变体表，后者进整句词图当带代价的边）/
+模块：`composition`（缓冲区与光标；`push` 吞掉重复的分隔符 `'`——连着按、按在开头、光标紧挨分隔符只记一次，否则拼音行折起来显示成一个、退格却要删几次）/ `parser`（切分：按 `'` 分段，各段独立 DP 切分后做笛卡尔积，**每段笛卡尔积后立即 `prune` 到 `MAX_SEGMENTATIONS=8`**，否则双拼长串解码成几十段相乘会指数爆炸）/ `correction`（拼写纠错：整段一处编辑的候选纠正 + `typo` 音节级敲错变体表，后者进整句词图当带代价的边）/
 `candidate` / `ranking` / `shortcut` / `sentence` / `fuzzy` / `shuangpin`（双拼：四套方案键位表、键 → 全拼解码与消耗换算；
 `syllable()` 在 j / q / x / y 后把 `u` 所在的韵母键兜底解成 `ü` 的音节（`jv` → `ju`），同键已有的合法音节仍优先；
 `decode_fuzzy` 带模糊音解码（`suang` 这类靠模糊音才合法的变体），查询、`is_raw`、上屏消耗统一走它，`decode` 只是关掉模糊音的薄封装）/ `emoji` /
