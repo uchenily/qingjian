@@ -30,11 +30,13 @@ pub fn import(source: &Path, dest_dir: &Path) -> Result<Imported, DictionaryErro
         (dictionary, metadata)
     } else {
         let text = std::fs::read_to_string(source)?;
-        let (tsv, name) = if rime::looks_like_rime(&text) {
-            let parsed = rime::to_tsv(&text);
+        // 带 BOM 的 Rime 词库认不出 YAML 头，整份按 TSV 读、报第 1 行缺拼音
+        let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+        let (tsv, name) = if rime::looks_like_rime(text) {
+            let parsed = rime::to_tsv(text);
             (parsed.tsv, parsed.name)
         } else {
-            (text, None)
+            (text.to_owned(), None)
         };
         let dictionary = Dictionary::parse(&tsv)?;
         let metadata = Metadata {
@@ -72,6 +74,20 @@ pub fn target_name(stem: &str) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn imports_files_saved_with_a_bom() {
+        // 记事本、Excel 存的「UTF-8 带 BOM」：Rime 词库曾整份报「第 1 行缺拼音」，TSV 的第一个词带上看不见的 U+FEFF
+        let dir = std::env::temp_dir().join(format!("qingjian-import-bom-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let tsv = dir.join("finance.tsv");
+        std::fs::write(&tsv, "\u{feff}账套\tzhang tao\t500\n").unwrap();
+        let imported = import(&tsv, &dir.join("dicts")).unwrap();
+        let dictionary = Dictionary::from_path(&imported.path).unwrap();
+        assert_eq!(dictionary.lookup(&["zhang", "tao"], false)[0].text, "账套");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn imports_tsv_and_rime_into_qj() {

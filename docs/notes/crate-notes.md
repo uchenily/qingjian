@@ -9,6 +9,8 @@ AGENTS.md 只保留目录地图与规则，每个 crate / app / tool 的实现�
 `lookup_pattern`（≥ 模式长度）与 `lookup_exact`（正好等长）同一套实现。词库键以 `v` 表示 ü，
 TSV 解析、查询与生成工具把 `lue` / `nue` 统一成 `lve` / `nve`。
 旧 `.qj` 含这些键时，加载器建立规范化的内存词库。新 `.qj` 继续使用 mmap。
+用户导入（`import`）与 TSV 解析都先去掉开头的 BOM：记事本、Excel 存的「UTF-8 带 BOM」会让 Rime 词库认不出 YAML 头整份按 TSV 读，
+TSV 的第一个词也会带着看不见的 U+FEFF。
 
 ## crates/qingjian-core
 
